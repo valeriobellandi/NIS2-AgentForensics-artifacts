@@ -23,7 +23,7 @@ All data are synthetic; no real operator or personal data are used.
 
 Per-run results of all model runs (development and held-out) and of the
 Who&When replay: Kaggle dataset, CC BY-SA 4.0,
-https://doi.org/10.34740/kaggle/dsv/24694670
+https://doi.org/10.34740/kaggle/dsv/24778730
 
 ## Reproducing the CPU results
 

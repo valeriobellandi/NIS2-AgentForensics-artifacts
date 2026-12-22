@@ -32,5 +32,5 @@ def rechain(store: EventStore, log_id: str, renumber: bool = True) -> EventStore
 
 
 def without_checkpoints(store: EventStore) -> EventStore:
-    """Baseline B2: hash chain kept in the store, no external signed checkpoints."""
+    """Baseline B1 in the paper (B2_chain in the run logs): hash chain kept in the store, no external signed checkpoints."""
     return EventStore(events=store.events, checkpoints=[])

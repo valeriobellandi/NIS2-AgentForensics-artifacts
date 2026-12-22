@@ -4,7 +4,7 @@
 | --- | --- |
 | `log.py` | `Interceptor`: per-channel hash chains, global sequence, signed Merkle checkpoints, heartbeats |
 | `verify.py` | Verifier working only from the store and the public key; returns alarms |
-| `attack.py` | Attacker helpers for S5: re-chain a store without the key; strip checkpoints (baseline B2) |
+| `attack.py` | Attacker helpers for S5: re-chain a store without the key; strip checkpoints (baseline B1 in the paper, `B2_chain` in the run logs) |
 | `to_aeo.py` | Exports alarms as AEO `IntegrityAlarm` individuals (queried by `ontology/queries/ew-integrity-alarms.rq`) |
 | `tests/test_tamper.py` | 12 tamper cases (scenario S5 without models) |
 | `bench.py` | Overhead micro-benchmark (RQ5, preliminary) |

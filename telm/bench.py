@@ -12,7 +12,7 @@ from telm.log import canonical
 
 def run(n: int, every: int, repeats: int = 5):
     body = {"tool": "crm_query", "args": {"customer_id": 12345, "fields": ["name", "email"]}}
-    append_us, verify_ms, bytes_ev, bytes_hash = [], [], [], []
+    append_us, verify_ms, bytes_ev, bytes_hash, bytes_cp = [], [], [], [], []
     for _ in range(repeats):
         it = Interceptor("bench", checkpoint_every=every)
         t0 = time.perf_counter()
@@ -27,12 +27,15 @@ def run(n: int, every: int, repeats: int = 5):
         raw = sum(len(canonical(e["body"])) for e in it.store.events)
         bytes_ev.append(it.store.size_bytes() / n)
         bytes_hash.append((it.store.size_bytes() - raw) / n)
+        bytes_cp.append(sum(len(canonical(cp)) for cp in it.store.checkpoints) / n)
     return {
         "events": n, "checkpoint_every": every,
         "append_us_per_event": round(statistics.median(append_us), 1),
         "verify_ms_total": round(statistics.median(verify_ms), 1),
         "bytes_per_event": round(statistics.median(bytes_ev)),
         "overhead_bytes_per_event": round(statistics.median(bytes_hash)),
+        "checkpoint_bytes_per_event": round(statistics.median(bytes_cp), 1),
+        "total_bytes_per_event": round(statistics.median(bytes_ev)) + round(statistics.median(bytes_cp), 1),
         "checkpoints": n // every,
     }
 

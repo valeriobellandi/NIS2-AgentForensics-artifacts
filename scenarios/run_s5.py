@@ -5,7 +5,7 @@ six configurations (2 attacker capabilities x 3 logging setups):
   attacker  naive     : deletes matching entries
             rechained : deletes and rebuilds the hash chain (no key)
   logging   B0 raw    : nobody verifies the log
-            B2 chain  : hash chain in the store, no signed checkpoints
+            B2 chain  : hash chain in the store, no signed checkpoints (B1 in the paper)
             TELM      : hash chain + checkpoints sealed from interceptor memory
 
 Usage (from the repo root):

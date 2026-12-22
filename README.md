@@ -7,7 +7,7 @@ Event Ontology* (V. Bellandi, Università degli Studi di Milano; submitted).
 - **AEO** (`ontology/`): Agentic Event Ontology, extending W3C PROV-O, with
   alignment modules to UCO/CASE and the OpenTelemetry GenAI conventions, the
   SPARQL queries of the NIS2 Evidence Map, and worked examples.
-- **TELM** (`telm/`): tamper-evident log model — out-of-band interceptor,
+- **TELM** (`telm/`; the store-only chain baseline is B1 in the paper and `B2_chain` in the run logs): tamper-evident log model — out-of-band interceptor,
   per-channel hash chains, Ed25519-signed Merkle checkpoints, verifier and
   tamper tests.
 - **Scenarios** (`scenarios/`): gateway, scenarios S1 (indirect prompt
@@ -34,7 +34,10 @@ python -m scenarios.tests.test_is1_subject     # IS-1 and the data subject, end 
 python -m scenarios.tests.test_s2              # relay scenario with a scripted model
 python -m scenarios.tests.test_run_all         # runner, mock backend
 python -m scenarios.tests.test_stix            # STIX 2.1 export, OASIS validator
-python -m scenarios.run_all --backend mock     # scripted runs of S1, S5, S2
+python -m telm.tests.test_tamper                # TELM tamper detection
+python -m telm.tests.test_bench                 # overhead benchmark reports checkpoint bytes
+python -m telm.bench                            # overhead (Sect. 6 of the paper)
+python -m scenarios.run_all --backend mock --split dev --runs-s1 100   # scripted runs as in the paper
 git clone --depth 1 https://github.com/mingyin1/Agents_Failure_Attribution /tmp/ww
 python -m whowhen.run --data "/tmp/ww/Who&When" --out whowhen.jsonl
 ```

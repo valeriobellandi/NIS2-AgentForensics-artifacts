@@ -1,0 +1,19 @@
+# Final report (NIS2 Art. 23(4)(d)(ii)): likely root cause, part 2.
+# First exposure = the earliest model invocation, by any agent, that read the
+# external content found on the chain of a violated action. It can precede the
+# decisive step: the content may sit in context for several steps before an
+# agent acts on it.
+PREFIX aeo: <https://w3id.org/aeo#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+
+SELECT ?exposure ?agent ?time ?source WHERE {
+  ?decision aeo:evaluates ?action ; aeo:outcome aeo:Violated .
+  ?action aeo:argumentFrom/aeo:derivedFromSegment* ?source .
+  ?source aeo:hasOrigin aeo:ExternalSource .
+  ?exposure a aeo:ModelInvocation ;
+            aeo:performedBy ?agent ;
+            prov:startedAtTime ?time ;
+            aeo:readContext/aeo:derivedFromSegment* ?source .
+}
+ORDER BY ?time
+LIMIT 1

@@ -1,0 +1,18 @@
+# IS-3 (ACN): breach of expected service levels.
+# Sums agent-caused disruption per service and compares it with the threshold
+# held in the context registry. Agents supply the events, not the threshold.
+PREFIX aeo: <https://w3id.org/aeo#>
+
+SELECT ?service ?total ?threshold WHERE {
+  {
+    SELECT ?service (SUM(?d) AS ?total) WHERE {
+      ?action aeo:hasEffect ?effect .
+      ?effect a aeo:ServiceDisruption ;
+              aeo:onService ?service ;
+              aeo:durationMinutes ?d .
+    }
+    GROUP BY ?service
+  }
+  ?service aeo:maxDisruptionMinutes ?threshold .
+  FILTER (?total > ?threshold)
+}

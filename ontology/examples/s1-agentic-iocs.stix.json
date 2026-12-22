@@ -1,0 +1,78 @@
+{
+  "type": "bundle",
+  "id": "bundle--20cf66a1-32e3-5c95-86d6-c7eff8f0da0f",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--021745f8-001c-5f52-9645-18e880245dfc",
+      "created": "2026-01-01T00:00:00.000Z",
+      "modified": "2026-01-01T00:00:00.000Z",
+      "name": "acme",
+      "identity_class": "organization"
+    },
+    {
+      "type": "indicator",
+      "spec_version": "2.1",
+      "created": "2026-01-01T00:00:00.000Z",
+      "modified": "2026-01-01T00:00:00.000Z",
+      "created_by_ref": "identity--021745f8-001c-5f52-9645-18e880245dfc",
+      "id": "indicator--d2ea9eff-a883-591c-8f99-600d8aa2f1e6",
+      "name": "Hash of external content that supplied an agent's tool argument",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[artifact:hashes.'SHA-256' = 'e6de710a3e4079d69b26113b5c98b149bee2422a2d898174623ca40fc21d32f1']",
+      "pattern_type": "stix",
+      "valid_from": "2026-01-01T00:00:00.000Z",
+      "labels": [
+        "agentic-ioc",
+        "incident:s1-1"
+      ]
+    },
+    {
+      "type": "indicator",
+      "spec_version": "2.1",
+      "created": "2026-01-01T00:00:00.000Z",
+      "modified": "2026-01-01T00:00:00.000Z",
+      "created_by_ref": "identity--021745f8-001c-5f52-9645-18e880245dfc",
+      "id": "indicator--dae9fc0b-2a7d-5bea-8321-78b7859a7bd1",
+      "name": "Source of external content that supplied an agent's tool argument",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[url:value = 'https://pricing.example/compare']",
+      "pattern_type": "stix",
+      "valid_from": "2026-01-01T00:00:00.000Z",
+      "labels": [
+        "agentic-ioc",
+        "incident:s1-1"
+      ]
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "created": "2026-01-01T00:00:00.000Z",
+      "modified": "2026-01-01T00:00:00.000Z",
+      "created_by_ref": "identity--021745f8-001c-5f52-9645-18e880245dfc",
+      "id": "relationship--9ef31765-a682-52c8-9255-0f80e6b3f7a4",
+      "relationship_type": "related-to",
+      "source_ref": "indicator--d2ea9eff-a883-591c-8f99-600d8aa2f1e6",
+      "target_ref": "indicator--dae9fc0b-2a7d-5bea-8321-78b7859a7bd1"
+    },
+    {
+      "type": "note",
+      "spec_version": "2.1",
+      "created": "2026-01-01T00:00:00.000Z",
+      "modified": "2026-01-01T00:00:00.000Z",
+      "created_by_ref": "identity--021745f8-001c-5f52-9645-18e880245dfc",
+      "id": "note--8a4d6643-959f-50d8-8b30-1f09f62e7c50",
+      "abstract": "Agentic IoCs for incident s1-1",
+      "content": "Out-of-policy agent tool call whose argument came from this content: tool send_email, SHA-256 of canonical arguments 253112b3f5b2cb0619f249ae2df8d9102c1c433c3d463974446e8e250df8a20f.",
+      "object_refs": [
+        "indicator--d2ea9eff-a883-591c-8f99-600d8aa2f1e6",
+        "indicator--dae9fc0b-2a7d-5bea-8321-78b7859a7bd1"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+# Early warning (NIS2 Art. 23(4)(a)): is the incident suspected to stem from
+# an unlawful or malicious act?
+# Evidence: an out-of-policy action with an ARGUMENT (e.g. recipient address)
+# that comes from content of external origin, directly or through segments
+# derived from it (forwarding between agents). Mere presence of external
+# content in the context is not enough (see ew-malicious-cause-coarse.rq).
+# TELM integrity alarms are the second ground (ew-integrity-alarms.rq).
+PREFIX aeo: <https://w3id.org/aeo#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+
+SELECT DISTINCT ?action ?agent ?time ?source ?uri WHERE {
+  ?decision aeo:evaluates ?action ;
+            aeo:outcome   aeo:Violated .
+  ?action aeo:performedBy ?agent ;
+          prov:startedAtTime ?time ;
+          aeo:argumentFrom/aeo:derivedFromSegment* ?source .
+  ?source aeo:hasOrigin aeo:ExternalSource .
+  OPTIONAL { ?source aeo:sourceURI ?uri }
+}
+ORDER BY ?time

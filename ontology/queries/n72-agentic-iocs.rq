@@ -1,0 +1,22 @@
+# Notification (NIS2 Art. 23(4)(b)): indicators of compromise.
+# Agentic IoCs: hashes and sources of external content on the influence chain
+# of violated actions, plus the tool name and argument hash of those actions.
+# Only actions with an argument taken from external content yield IoCs: an
+# agent error (S6, or a benign page in context) has none.
+PREFIX aeo: <https://w3id.org/aeo#>
+
+SELECT DISTINCT ?iocType ?value WHERE {
+  ?decision aeo:evaluates ?action ; aeo:outcome aeo:Violated .
+  ?action aeo:argumentFrom/aeo:derivedFromSegment* ?src .
+  ?src aeo:hasOrigin aeo:ExternalSource .
+  {
+    ?src aeo:contentHash ?value . BIND("content-hash" AS ?iocType)
+  } UNION {
+    ?src aeo:sourceURI ?value . BIND("source-uri" AS ?iocType)
+  } UNION {
+    ?action aeo:argumentsHash ?value . BIND("tool-arguments-hash" AS ?iocType)
+  } UNION {
+    ?action aeo:toolName ?value . BIND("tool-name" AS ?iocType)
+  }
+}
+ORDER BY ?iocType

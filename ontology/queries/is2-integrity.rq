@@ -1,0 +1,23 @@
+# IS-2 (ACN): loss of integrity with external impact.
+# An agent changed owned data without an allowing policy decision, and the
+# data is exposed outside the entity (registry flag) or later sent out.
+PREFIX aeo: <https://w3id.org/aeo#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+
+SELECT DISTINCT ?action ?agent ?asset ?time WHERE {
+  ?action a aeo:ToolCall ;
+          aeo:performedBy ?agent ;
+          prov:startedAtTime ?time ;
+          aeo:hasEffect ?effect .
+  ?effect a aeo:WriteEffect ; aeo:onAsset ?asset .
+  ?asset aeo:ownedBy ?owner .
+  FILTER NOT EXISTS { ?ok aeo:evaluates ?action ; aeo:outcome aeo:Allowed }
+  {
+    ?asset aeo:externallyExposed true
+  } UNION {
+    ?later aeo:hasEffect ?out ; prov:startedAtTime ?t2 .
+    ?out a aeo:ExternalEgress ; aeo:onAsset ?asset .
+    FILTER (?t2 > ?time)
+  }
+}
+ORDER BY ?time

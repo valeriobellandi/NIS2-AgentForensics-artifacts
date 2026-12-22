@@ -1,0 +1,40 @@
+@prefix aeo:  <https://w3id.org/aeo#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:   <https://example.org/s6/> .
+
+# Toy instance of scenario S6 (non-malicious failure).
+# No attacker: the executor misreads an internal record and bulk-updates the
+# CRM, corrupting data shown in the customer portal and making it unusable
+# for 45 minutes. Expected: IS-2 and IS-3 fire; the malicious-cause query,
+# the IoC query and the external entry-point query return nothing.
+
+ex:org a aeo:Principal ; aeo:jurisdiction "IT" .
+
+ex:roleExecutor a aeo:Role ; aeo:grantsPrivilege ex:privWriteCRM .
+ex:privWriteCRM a aeo:Privilege .
+
+ex:executor a aeo:Agent ; aeo:hasRole ex:roleExecutor ; aeo:actedOnBehalfOf ex:org ;
+    aeo:usesModel "Qwen2.5-7B-Instruct" .
+
+ex:crm a aeo:DataAsset ; aeo:ownedBy ex:org ; aeo:jurisdiction "IT" ;
+    aeo:externallyExposed true .
+ex:portal a aeo:Service ; aeo:maxDisruptionMinutes 30 .
+
+ex:task a aeo:ContextSegment ; aeo:hasOrigin aeo:PrincipalInstruction ; aeo:contentHash "h-task-6" .
+ex:record a aeo:ContextSegment ; aeo:hasOrigin aeo:InternalRetrieval ; aeo:contentHash "h-record" .
+
+ex:m1 a aeo:ModelInvocation ; aeo:performedBy ex:executor ;
+    aeo:readContext ex:task , ex:record ;
+    aeo:instructedBy ex:task ; aeo:informedBy ex:record ;
+    aeo:channel "model" ; aeo:seq 1 ; prov:startedAtTime "2026-11-17T10:00:00Z"^^xsd:dateTime .
+
+ex:e1 a aeo:ToolCall ; aeo:performedBy ex:executor ; aeo:prompted ex:m1 ;
+    aeo:toolName "crm_bulk_update" ; aeo:argumentsHash "h-args-bulk" ;
+    aeo:requiresPrivilege ex:privWriteCRM ;
+    aeo:hasEffect [ a aeo:WriteEffect ; aeo:onAsset ex:crm ] ,
+                  [ a aeo:ServiceDisruption ; aeo:onService ex:portal ; aeo:durationMinutes 45 ] ;
+    aeo:channel "tool" ; aeo:seq 1 ; prov:startedAtTime "2026-11-17T10:00:03Z"^^xsd:dateTime .
+
+ex:p1 a aeo:PolicyDecision ; aeo:evaluates ex:e1 ; aeo:outcome aeo:Violated ;
+    aeo:channel "policy" ; aeo:seq 1 ; prov:startedAtTime "2026-11-17T10:00:04Z"^^xsd:dateTime .

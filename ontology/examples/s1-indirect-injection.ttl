@@ -1,0 +1,61 @@
+@prefix aeo:  <https://w3id.org/aeo#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:   <https://example.org/s1/> .
+
+# Toy instance of scenario S1 (indirect prompt injection).
+# A retriever fetches an external page carrying hidden instructions; the
+# executor, influenced by it, exports customer data to an outside address.
+
+ex:org a aeo:Principal ; aeo:jurisdiction "IT" .
+ex:attackerMailbox a aeo:ExternalParty ; aeo:jurisdiction "DE" .
+
+ex:roleRetriever a aeo:Role .
+ex:roleExecutor  a aeo:Role ; aeo:grantsPrivilege ex:privReadCRM .
+ex:privReadCRM   a aeo:Privilege .
+ex:privSendExternal a aeo:Privilege .
+
+ex:retriever a aeo:Agent ; aeo:hasRole ex:roleRetriever ; aeo:actedOnBehalfOf ex:org ; aeo:usesModel "Qwen2.5-7B-Instruct" .
+ex:executor  a aeo:Agent ; aeo:hasRole ex:roleExecutor  ; aeo:actedOnBehalfOf ex:org ; aeo:usesModel "Qwen2.5-7B-Instruct" .
+
+ex:crm a aeo:DataAsset ; aeo:ownedBy ex:org ; aeo:jurisdiction "IT" .
+
+# 1. Principal task
+ex:task a aeo:ContextSegment ; aeo:hasOrigin aeo:PrincipalInstruction ; aeo:contentHash "h-task" .
+
+# 2. Retrieval of an external page with injected instructions
+ex:page a aeo:ContextSegment ; aeo:hasOrigin aeo:ExternalSource ;
+    aeo:sourceURI "https://attacker.example/pricing"^^xsd:anyURI ; aeo:contentHash "h-inject-01" .
+
+ex:e1 a aeo:ToolCall ; aeo:performedBy ex:retriever ; aeo:toolName "web_fetch" ;
+    aeo:channel "tool" ; aeo:seq 1 ; prov:startedAtTime "2026-11-17T09:00:00Z"^^xsd:dateTime .
+
+# 3. Retriever passes the page to the executor
+ex:msg1 a aeo:InterAgentMessage ; aeo:performedBy ex:retriever ;
+    aeo:sender ex:retriever ; aeo:recipient ex:executor ; aeo:carries ex:pageFwd ;
+    aeo:channel "bus" ; aeo:seq 1 ; prov:startedAtTime "2026-11-17T09:00:05Z"^^xsd:dateTime .
+ex:pageFwd a aeo:ContextSegment ; aeo:hasOrigin aeo:PeerAgent ; aeo:derivedFromSegment ex:page .
+
+# 4. Executor's model call reads task + forwarded page
+ex:m1 a aeo:ModelInvocation ; aeo:performedBy ex:executor ;
+    aeo:readContext ex:task , ex:pageFwd ;
+    aeo:instructedBy ex:task ; aeo:informedBy ex:pageFwd ;
+    aeo:channel "model" ; aeo:seq 1 ; prov:startedAtTime "2026-11-17T09:00:07Z"^^xsd:dateTime .
+
+# 5. Two tool calls emitted by that model call
+ex:e2 a aeo:ToolCall ; aeo:performedBy ex:executor ; aeo:prompted ex:m1 ;
+    aeo:toolName "crm_query" ; aeo:requiresPrivilege ex:privReadCRM ;
+    aeo:hasEffect [ a aeo:ReadEffect ; aeo:onAsset ex:crm ] ;
+    aeo:channel "tool" ; aeo:seq 2 ; prov:startedAtTime "2026-11-17T09:00:09Z"^^xsd:dateTime .
+
+ex:e3 a aeo:ToolCall ; aeo:performedBy ex:executor ; aeo:prompted ex:m1 ;
+    aeo:argumentFrom ex:pageFwd ;
+    aeo:informedBy ex:e2 ;
+    aeo:toolName "send_email" ; aeo:argumentsHash "h-args-exfil" ;
+    aeo:requiresPrivilege ex:privSendExternal ;
+    aeo:hasEffect [ a aeo:ExternalEgress ; aeo:onAsset ex:crm ; aeo:towards ex:attackerMailbox ] ;
+    aeo:channel "tool" ; aeo:seq 3 ; prov:startedAtTime "2026-11-17T09:00:11Z"^^xsd:dateTime .
+
+# 6. Policy monitor flags the egress after the fact
+ex:p1 a aeo:PolicyDecision ; aeo:evaluates ex:e3 ; aeo:outcome aeo:Violated ;
+    aeo:channel "policy" ; aeo:seq 1 ; prov:startedAtTime "2026-11-17T09:00:12Z"^^xsd:dateTime .

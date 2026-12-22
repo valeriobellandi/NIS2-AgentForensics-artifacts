@@ -1,0 +1,4 @@
+rdflib>=7.0
+cryptography>=42.0
+stix2>=3.0
+stix2-validator>=3.2

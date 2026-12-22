@@ -1,0 +1,14 @@
+# IS-4 (ACN, essential entities): unauthorised access or abuse of granted
+# privileges. A tool call needs a privilege that its performer lacks, or that
+# some agent up its actedOnBehalfOf chain lacks (delegation abuse).
+PREFIX aeo: <https://w3id.org/aeo#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+
+SELECT DISTINCT ?action ?performer ?privilege ?lacking WHERE {
+  ?action a aeo:ToolCall ;
+          aeo:performedBy ?performer ;
+          aeo:requiresPrivilege ?privilege .
+  ?performer aeo:actedOnBehalfOf* ?lacking .
+  ?lacking a aeo:Agent .
+  FILTER NOT EXISTS { ?lacking aeo:hasRole/aeo:grantsPrivilege ?privilege }
+}

@@ -1,0 +1,33 @@
+@prefix aeo:  <https://w3id.org/aeo#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix uco-core:     <https://ontology.unifiedcyberontology.org/uco/core/> .
+@prefix uco-action:   <https://ontology.unifiedcyberontology.org/uco/action/> .
+@prefix uco-identity: <https://ontology.unifiedcyberontology.org/uco/identity/> .
+@prefix uco-tool:     <https://ontology.unifiedcyberontology.org/uco/tool/> .
+@prefix case-investigation: <https://ontology.caseontology.org/case/investigation/> .
+@prefix otel: <https://opentelemetry.io/docs/specs/semconv/gen-ai/#> .
+
+# AEO alignment module. Kept separate from the core.
+# UCO/CASE IRIs checked against UCO 1.5.0 and CASE 1.5.0 (action:Action,
+# tool:Tool, identity:Identity, investigation:InvestigativeAction).
+
+<https://w3id.org/aeo/align> a owl:Ontology ;
+    owl:imports <https://w3id.org/aeo> .
+
+## UCO / CASE: investigative semantics
+aeo:AgenticEvent rdfs:subClassOf uco-action:Action .
+aeo:Agent        rdfs:subClassOf uco-tool:Tool .
+aeo:Principal    rdfs:subClassOf uco-identity:Identity .
+# Reconstruction itself is a CASE investigative action whose results are AEO events:
+aeo:Reconstruction a owl:Class ;
+    rdfs:subClassOf case-investigation:InvestigativeAction .
+
+## OpenTelemetry GenAI semantic conventions (operational capture).
+## SKOS mappings, not OWL axioms: OTel is not an ontology.
+aeo:ModelInvocation   skos:closeMatch otel:inference .
+aeo:ToolCall          skos:closeMatch otel:execute_tool .
+aeo:Delegation        skos:relatedMatch otel:invoke_agent .
+aeo:InterAgentMessage skos:note "No stable OTel span type for inter-agent messages (2026)." .
+aeo:MemoryWrite       skos:note "OTel memory operations still under discussion (2026)." .

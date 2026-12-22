@@ -1,0 +1,19 @@
+# Early warning (NIS2 Art. 23(4)(a)): could the incident have a cross-border
+# impact? Lists every jurisdiction touched by effects of violated actions
+# (asset owner, external recipient) that differs from the entity's own.
+# ?entity is the principal on whose behalf the agents act.
+PREFIX aeo: <https://w3id.org/aeo#>
+
+SELECT DISTINCT ?action ?party ?jurisdiction WHERE {
+  ?decision aeo:evaluates ?action ; aeo:outcome aeo:Violated .
+  ?action aeo:performedBy/aeo:actedOnBehalfOf ?entity ;
+          aeo:hasEffect ?effect .
+  ?entity a aeo:Principal ; aeo:jurisdiction ?home .
+  {
+    ?effect aeo:towards ?party .
+  } UNION {
+    ?effect aeo:onAsset/aeo:ownedBy ?party .
+  }
+  ?party aeo:jurisdiction ?jurisdiction .
+  FILTER (?jurisdiction != ?home)
+}

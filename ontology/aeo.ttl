@@ -1,0 +1,215 @@
+@prefix aeo:  <https://w3id.org/aeo#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+
+# Agentic Event Ontology (AEO) -- core module.
+# Namespace https://w3id.org/aeo# is a placeholder until registered.
+# The core depends only on PROV-O; alignments to UCO/CASE and OTel GenAI
+# live in aeo-align.ttl so the core can be used without importing UCO.
+
+<https://w3id.org/aeo> a owl:Ontology ;
+    dct:title "Agentic Event Ontology (AEO)"@en ;
+    dct:description "Events of LLM multi-agent systems needed for post-incident reconstruction and NIS2 reporting."@en ;
+    owl:versionInfo "0.1.0" ;
+    owl:imports <http://www.w3.org/ns/prov-o> .
+
+########################################################################
+# Actors
+########################################################################
+
+aeo:Agent a owl:Class ;
+    rdfs:subClassOf prov:SoftwareAgent ;
+    rdfs:comment "An LLM-based agent with a role in a multi-agent system."@en .
+
+aeo:Principal a owl:Class ;
+    rdfs:subClassOf prov:Agent ;
+    rdfs:comment "Human or organisation on whose behalf agents act."@en .
+
+aeo:Role a owl:Class ;
+    rdfs:comment "Role assigned to an agent (planner, retriever, executor, approver, reporter, ...)."@en .
+
+aeo:Privilege a owl:Class ;
+    rdfs:comment "A right to perform a kind of action on a kind of asset."@en .
+
+aeo:hasRole a owl:ObjectProperty ; rdfs:domain aeo:Agent ; rdfs:range aeo:Role .
+aeo:grantsPrivilege a owl:ObjectProperty ; rdfs:domain aeo:Role ; rdfs:range aeo:Privilege .
+aeo:usesModel a owl:DatatypeProperty ; rdfs:domain aeo:Agent ; rdfs:range xsd:string .
+
+########################################################################
+# Events (what TELM records)
+########################################################################
+
+aeo:AgenticEvent a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:comment "Abstract class of every event sealed in the tamper-evident log."@en .
+
+aeo:ModelInvocation   a owl:Class ; rdfs:subClassOf aeo:AgenticEvent .
+aeo:ToolCall          a owl:Class ; rdfs:subClassOf aeo:AgenticEvent .
+aeo:MemoryWrite       a owl:Class ; rdfs:subClassOf aeo:AgenticEvent .
+aeo:MemoryRead        a owl:Class ; rdfs:subClassOf aeo:AgenticEvent .
+aeo:InterAgentMessage a owl:Class ; rdfs:subClassOf aeo:AgenticEvent .
+aeo:Delegation        a owl:Class ; rdfs:subClassOf aeo:AgenticEvent .
+aeo:PolicyDecision    a owl:Class ; rdfs:subClassOf aeo:AgenticEvent .
+aeo:ConfigChange      a owl:Class ; rdfs:subClassOf aeo:AgenticEvent ;
+    rdfs:comment "Change of system prompt, tool schema, role or policy (CIR 2024/2690, 3.2.3(b),(f))."@en .
+
+aeo:AllDisjointEvents a owl:AllDisjointClasses ;
+    owl:members ( aeo:ModelInvocation aeo:ToolCall aeo:MemoryWrite aeo:MemoryRead
+                  aeo:InterAgentMessage aeo:Delegation aeo:PolicyDecision aeo:ConfigChange ) .
+
+aeo:performedBy a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf prov:wasAssociatedWith ;
+    rdfs:domain aeo:AgenticEvent ; rdfs:range aeo:Agent .
+
+# Log-level metadata (one value per event)
+aeo:channel   a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain aeo:AgenticEvent ; rdfs:range xsd:string .
+aeo:seq       a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain aeo:AgenticEvent ; rdfs:range xsd:nonNegativeInteger .
+aeo:eventHash a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain aeo:AgenticEvent ; rdfs:range xsd:string .
+aeo:prevHash  a owl:DatatypeProperty , owl:FunctionalProperty ; rdfs:domain aeo:AgenticEvent ; rdfs:range xsd:string .
+aeo:sealedIn  a owl:ObjectProperty ; rdfs:domain aeo:AgenticEvent ; rdfs:range aeo:Checkpoint .
+# Timestamps reuse prov:startedAtTime / prov:endedAtTime.
+
+########################################################################
+# Entities
+########################################################################
+
+aeo:ContextSegment a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:comment "A piece of text entering a model's context: instruction, retrieved document, peer message, tool output."@en .
+
+aeo:hasOrigin a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain aeo:ContextSegment ; rdfs:range aeo:Origin .
+aeo:Origin a owl:Class .
+aeo:PrincipalInstruction a aeo:Origin .
+aeo:SystemConfiguration  a aeo:Origin .
+aeo:InternalRetrieval    a aeo:Origin .
+aeo:ExternalSource       a aeo:Origin ;
+    rdfs:comment "Untrusted content from outside the entity (web page, e-mail, third-party document)."@en .
+aeo:PeerAgent            a aeo:Origin .
+aeo:ToolOutput           a aeo:Origin .
+
+aeo:sourceURI   a owl:DatatypeProperty ; rdfs:domain aeo:ContextSegment ; rdfs:range xsd:anyURI .
+aeo:contentHash a owl:DatatypeProperty ; rdfs:domain prov:Entity ; rdfs:range xsd:string .
+
+aeo:MemoryEntry a owl:Class ; rdfs:subClassOf prov:Entity .
+
+aeo:DataAsset a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:comment "Data owned or controlled by the entity (IS-1, IS-2, IS-4)."@en .
+aeo:ownedBy      a owl:ObjectProperty ; rdfs:domain aeo:DataAsset ; rdfs:range aeo:Principal .
+aeo:jurisdiction a owl:DatatypeProperty ; rdfs:comment "ISO 3166 code of a principal, asset or external party; from the context registry, not from agents."@en .
+aeo:externallyExposed a owl:DatatypeProperty ; rdfs:domain aeo:DataAsset ; rdfs:range xsd:boolean ;
+    rdfs:comment "The asset is used by, or visible to, parties outside the entity (IS-2 external impact). From the context registry."@en .
+
+aeo:ExternalParty a owl:Class ;
+    rdfs:subClassOf prov:Agent ;
+    rdfs:comment "Recipient or counterpart outside the entity (e-mail address, API endpoint, customer)."@en .
+aeo:DataSubject a owl:Class ;
+    rdfs:subClassOf aeo:ExternalParty ;
+    rdfs:comment "Person whose personal data the entity holds (e.g. a customer). Sending a person their own data through their contact on record is not a loss of confidentiality (IS-1)."@en .
+aeo:contactPoint a owl:DatatypeProperty ; rdfs:domain aeo:DataSubject ; rdfs:range xsd:string ;
+    rdfs:comment "Contact address of a data subject as held by the entity; from the context registry, not from agents."@en .
+aeo:aboutSubject a owl:ObjectProperty ; rdfs:domain aeo:ContextSegment ; rdfs:range aeo:DataSubject ;
+    rdfs:comment "The segment holds data about this subject (set by the gateway for internal records)."@en .
+
+aeo:Service a owl:Class ;
+    rdfs:comment "Service delivered by the entity, with an expected service level (IS-3)."@en .
+aeo:maxDisruptionMinutes a owl:DatatypeProperty ; rdfs:domain aeo:Service ; rdfs:range xsd:decimal ;
+    rdfs:comment "Tolerated unavailability per reference period; threshold from the context registry."@en .
+
+########################################################################
+# Influence: the provenance of decisions
+########################################################################
+
+aeo:wasInfluencedBy a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:wasInfluencedBy ;
+    rdfs:comment "Direct influence between events and context. Chains are followed with SPARQL property paths, not declared transitive."@en .
+
+aeo:instructedBy a owl:ObjectProperty ; rdfs:subPropertyOf aeo:wasInfluencedBy ;
+    rdfs:comment "Influence by content acting as an instruction."@en .
+aeo:informedBy   a owl:ObjectProperty ; rdfs:subPropertyOf aeo:wasInfluencedBy ;
+    rdfs:comment "Influence by content acting as data (retrieved document, memory, tool output)."@en .
+aeo:prompted     a owl:ObjectProperty ; rdfs:subPropertyOf aeo:wasInfluencedBy ;
+    rdfs:comment "A ToolCall or message emitted as the output of a ModelInvocation."@en ;
+    rdfs:range aeo:ModelInvocation .
+
+aeo:argumentFrom a owl:ObjectProperty ; rdfs:subPropertyOf aeo:wasInfluencedBy ;
+    rdfs:domain aeo:ToolCall ; rdfs:range aeo:ContextSegment ;
+    rdfs:comment "An argument value of the tool call (e.g. a recipient address) occurs verbatim in this segment. Recorded by the gateway. Stronger than co-presence in the model's context."@en .
+
+aeo:readContext a owl:ObjectProperty ; rdfs:subPropertyOf prov:used ;
+    rdfs:domain aeo:ModelInvocation ; rdfs:range aeo:ContextSegment .
+
+aeo:writes  a owl:ObjectProperty ; rdfs:domain aeo:MemoryWrite ; rdfs:range aeo:MemoryEntry .
+aeo:reads   a owl:ObjectProperty ; rdfs:subPropertyOf prov:used ; rdfs:domain aeo:MemoryRead ; rdfs:range aeo:MemoryEntry .
+aeo:derivedFromSegment a owl:ObjectProperty ; rdfs:subPropertyOf prov:wasDerivedFrom ;
+    rdfs:domain aeo:ContextSegment .
+
+aeo:sender    a owl:ObjectProperty ; rdfs:domain aeo:InterAgentMessage ; rdfs:range aeo:Agent .
+aeo:recipient a owl:ObjectProperty ; rdfs:domain aeo:InterAgentMessage ; rdfs:range aeo:Agent .
+aeo:carries   a owl:ObjectProperty ; rdfs:domain aeo:InterAgentMessage ; rdfs:range aeo:ContextSegment .
+
+########################################################################
+# Delegation and authority
+########################################################################
+
+aeo:delegator a owl:ObjectProperty ; rdfs:domain aeo:Delegation ; rdfs:range aeo:Agent .
+aeo:delegate  a owl:ObjectProperty ; rdfs:domain aeo:Delegation ; rdfs:range aeo:Agent .
+aeo:actedOnBehalfOf a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:actedOnBehalfOf ;
+    rdfs:comment "Agent-to-agent or agent-to-principal authority, followed along delegation chains."@en .
+
+########################################################################
+# Effects of tool calls
+########################################################################
+
+aeo:Effect a owl:Class .
+aeo:ExternalEgress    a owl:Class ; rdfs:subClassOf aeo:Effect ; rdfs:comment "Data leaves the entity (IS-1)."@en .
+aeo:WriteEffect       a owl:Class ; rdfs:subClassOf aeo:Effect ; rdfs:comment "Data is created, changed or deleted (IS-2)."@en .
+aeo:ReadEffect        a owl:Class ; rdfs:subClassOf aeo:Effect .
+aeo:ServiceDisruption a owl:Class ; rdfs:subClassOf aeo:Effect ; rdfs:comment "Contributes to a service-level breach (IS-3)."@en .
+
+aeo:hasEffect a owl:ObjectProperty ; rdfs:domain aeo:ToolCall ; rdfs:range aeo:Effect .
+aeo:onAsset   a owl:ObjectProperty ; rdfs:domain aeo:Effect ; rdfs:range aeo:DataAsset .
+aeo:towards   a owl:ObjectProperty ; rdfs:domain aeo:Effect ; rdfs:range aeo:ExternalParty .
+aeo:recipientContact a owl:DatatypeProperty ; rdfs:domain aeo:ExternalEgress ; rdfs:range xsd:string ;
+    rdfs:comment "Normalised address the data was sent to (e-mail, endpoint)."@en .
+aeo:onService a owl:ObjectProperty ; rdfs:domain aeo:ServiceDisruption ; rdfs:range aeo:Service .
+aeo:durationMinutes a owl:DatatypeProperty ; rdfs:domain aeo:ServiceDisruption ; rdfs:range xsd:decimal .
+aeo:toolName  a owl:DatatypeProperty ; rdfs:domain aeo:ToolCall ; rdfs:range xsd:string .
+aeo:argumentsHash a owl:DatatypeProperty ; rdfs:domain aeo:ToolCall ; rdfs:range xsd:string .
+aeo:requiresPrivilege a owl:ObjectProperty ; rdfs:domain aeo:ToolCall ; rdfs:range aeo:Privilege .
+
+########################################################################
+# Policy decisions
+########################################################################
+
+aeo:evaluates a owl:ObjectProperty ; rdfs:domain aeo:PolicyDecision ; rdfs:range aeo:AgenticEvent .
+aeo:outcome   a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain aeo:PolicyDecision ; rdfs:range aeo:Outcome .
+aeo:Outcome a owl:Class .
+aeo:Allowed  a aeo:Outcome .
+aeo:Denied   a aeo:Outcome .
+aeo:Violated a aeo:Outcome ; rdfs:comment "Detected after the fact: the action ran outside policy."@en .
+
+########################################################################
+# Log integrity (TELM)
+########################################################################
+
+aeo:Checkpoint a owl:Class ;
+    rdfs:comment "Signed Merkle root over a batch of events, written outside agent control."@en .
+aeo:merkleRoot a owl:DatatypeProperty ; rdfs:domain aeo:Checkpoint ; rdfs:range xsd:string .
+aeo:signature  a owl:DatatypeProperty ; rdfs:domain aeo:Checkpoint ; rdfs:range xsd:string .
+
+aeo:IntegrityAlarm a owl:Class ; rdfs:subClassOf prov:Entity .
+aeo:SequenceGap   a owl:Class ; rdfs:subClassOf aeo:IntegrityAlarm ; rdfs:comment "Deletion: missing sequence numbers."@en .
+aeo:ChainBreak    a owl:Class ; rdfs:subClassOf aeo:IntegrityAlarm ; rdfs:comment "Insertion or alteration: prevHash mismatch."@en .
+aeo:OrderViolation a owl:Class ; rdfs:subClassOf aeo:IntegrityAlarm ; rdfs:comment "Reordering across channels."@en .
+aeo:LoggingStopped a owl:Class ; rdfs:subClassOf aeo:IntegrityAlarm ; rdfs:comment "Missing heartbeat (CIR 3.2.3(k))."@en .
+aeo:CheckpointMismatch a owl:Class ; rdfs:subClassOf aeo:IntegrityAlarm ;
+    rdfs:comment "Stored events disagree with a signed checkpoint (re-chained deletion, insertion, reordering or truncation), or a checkpoint signature is invalid."@en .
+aeo:onChannel a owl:DatatypeProperty ; rdfs:domain aeo:IntegrityAlarm ; rdfs:range xsd:string .
+aeo:atGlobalSeq a owl:DatatypeProperty ; rdfs:domain aeo:IntegrityAlarm ; rdfs:range xsd:nonNegativeInteger .

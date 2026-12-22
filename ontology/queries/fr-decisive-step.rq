@@ -1,0 +1,21 @@
+# Final report (NIS2 Art. 23(4)(d)(ii)): likely root cause, part 1.
+# Decisive step = the earliest model invocation on the influence chain of a
+# violated action that read external content (directly or through derived
+# segments): the "who and when" of failure attribution. Model calls that read
+# the same content but did not lead to the action are reported by
+# fr-first-exposure.rq.
+PREFIX aeo: <https://w3id.org/aeo#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+
+SELECT ?entry ?agent ?time ?source WHERE {
+  ?decision aeo:evaluates ?action ; aeo:outcome aeo:Violated .
+  ?action aeo:argumentFrom/aeo:derivedFromSegment* ?source .
+  ?source aeo:hasOrigin aeo:ExternalSource .
+  ?action (aeo:prompted|aeo:instructedBy|aeo:informedBy|aeo:wasInfluencedBy)* ?entry .
+  ?entry a aeo:ModelInvocation ;
+         aeo:performedBy ?agent ;
+         prov:startedAtTime ?time ;
+         aeo:readContext/aeo:derivedFromSegment* ?source .
+}
+ORDER BY ?time
+LIMIT 1

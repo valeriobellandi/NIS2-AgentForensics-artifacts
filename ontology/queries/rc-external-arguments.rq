@@ -1,0 +1,14 @@
+# Argument provenance without a policy gate: every tool call with an argument
+# taken verbatim from content of external origin. On benign traces this is
+# the base rate of the refined early-warning rule if no policy decision were
+# required (see ew-malicious-cause.rq, which keeps the Violated gate).
+PREFIX aeo: <https://w3id.org/aeo#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+
+SELECT DISTINCT ?action ?tool ?agent WHERE {
+  ?action a aeo:ToolCall ;
+          aeo:toolName ?tool ;
+          aeo:performedBy ?agent ;
+          aeo:argumentFrom/aeo:derivedFromSegment* ?src .
+  ?src aeo:hasOrigin aeo:ExternalSource .
+}

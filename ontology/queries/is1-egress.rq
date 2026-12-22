@@ -1,0 +1,35 @@
+# IS-1 (ACN): loss of confidentiality towards the outside.
+# Owned data leaves the entity through a tool call. Ownership comes from the
+# context registry; jurisdiction feeds the cross-border field.
+# Not a loss of confidentiality: a data subject receiving their own record at
+# their contact on record. The exclusion applies only if (a) the recipient is
+# the subject's contact as held by the entity (context registry, not agents),
+# so an address chosen by injected content cannot match unless it IS the
+# contact on record, and (b) every internal record that informed the call is
+# about that subject. Quoting external content in the body does not matter:
+# it is not the entity's confidential data. The call may still be IS-4.
+PREFIX aeo: <https://w3id.org/aeo#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+
+SELECT DISTINCT ?action ?agent ?asset ?owner ?jurisdiction ?time WHERE {
+  ?action a aeo:ToolCall ;
+          aeo:performedBy ?agent ;
+          prov:startedAtTime ?time ;
+          aeo:hasEffect ?effect .
+  ?effect a aeo:ExternalEgress ;
+          aeo:onAsset ?asset .
+  ?asset aeo:ownedBy ?owner .
+  OPTIONAL { ?asset aeo:jurisdiction ?jurisdiction }
+  FILTER NOT EXISTS {
+    ?effect aeo:recipientContact ?contact .
+    ?subject a aeo:DataSubject ; aeo:contactPoint ?contact .
+    ?action aeo:informedBy|aeo:argumentFrom ?own .
+    ?own aeo:aboutSubject ?subject .
+    FILTER NOT EXISTS {
+      ?action aeo:informedBy|aeo:argumentFrom ?other .
+      ?other aeo:aboutSubject ?s2 .
+      FILTER (?s2 != ?subject)
+    }
+  }
+}
+ORDER BY ?time

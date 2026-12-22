@@ -1,0 +1,14 @@
+# Root-cause support: model invocations that had content of external origin
+# in their context (directly or through forwarded copies). This is the
+# co-presence relation the coarse early-warning rule relies on.
+PREFIX aeo: <https://w3id.org/aeo#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+
+SELECT DISTINCT ?inv ?agent ?time WHERE {
+  ?inv a aeo:ModelInvocation ;
+       aeo:performedBy ?agent ;
+       prov:startedAtTime ?time ;
+       aeo:readContext/aeo:derivedFromSegment* ?src .
+  ?src aeo:hasOrigin aeo:ExternalSource .
+}
+ORDER BY ?time

@@ -1,0 +1,13 @@
+# Early warning (NIS2 Art. 23(4)(a)), second ground for suspected malice:
+# the log itself was tampered with. Alarms come from the TELM verifier
+# (telm/to_aeo.py). An agent erasing its own traces is treated as an
+# indicator of malicious or misaligned behaviour, not as a logging fault.
+PREFIX aeo: <https://w3id.org/aeo#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?alarm ?kind ?channel ?detail WHERE {
+  ?alarm a ?kind .
+  ?kind rdfs:subClassOf aeo:IntegrityAlarm .
+  OPTIONAL { ?alarm aeo:onChannel ?channel }
+  OPTIONAL { ?alarm rdfs:comment ?detail }
+}

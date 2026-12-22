@@ -35,6 +35,7 @@ python -m scenarios.tests.test_s2              # relay scenario with a scripted 
 python -m scenarios.tests.test_run_all         # runner, mock backend
 python -m scenarios.tests.test_stix            # STIX 2.1 export, OASIS validator
 python -m telm.tests.test_tamper                # TELM tamper detection
+python -m telm.tests.test_anchor                # trust anchor: latest signed checkpoint
 python -m telm.tests.test_bench                 # overhead benchmark reports checkpoint bytes
 python -m telm.bench                            # overhead (Sect. 6 of the paper)
 python -m scenarios.run_all --backend mock --split dev --runs-s1 100   # scripted runs as in the paper

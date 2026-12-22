@@ -1,4 +1,5 @@
-"""Verifier for TELM logs. Works only from the store and the public key."""
+"""Verifier for TELM logs. Works from the store, the public key and, optionally,
+the latest signed checkpoint head obtained from the interceptor (trust anchor)."""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -15,7 +16,8 @@ def _alarm(kind, detail, channel=None, gseq=None):
 
 
 def verify(store, public_key: Ed25519PublicKey, log_id: str,
-           heartbeat_tolerance: float | None = None) -> dict:
+           heartbeat_tolerance: float | None = None,
+           trusted_head: dict | None = None) -> dict:
     alarms = []
     events = store.events
 
@@ -88,6 +90,15 @@ def verify(store, public_key: Ed25519PublicKey, log_id: str,
                 alarms.append(_alarm("CheckpointMismatch",
                                      f"head of channel at seq {seq} missing or changed (checkpoint {cp['cp_seq']})", ch))
         sealed_upto = max(sealed_upto, cp["to_gseq"])
+
+    # 4b. Completeness up to the last expected checkpoint (trust anchor).
+    if trusted_head is not None:
+        cps = store.checkpoints
+        if len(cps) != trusted_head["cp_seq"]:
+            alarms.append(_alarm("CheckpointMismatch",
+                                 f"{len(cps)} checkpoints in store, interceptor reports {trusted_head['cp_seq']}"))
+        elif cps and sha256(canonical(cps[-1])) != trusted_head["hash"]:
+            alarms.append(_alarm("CheckpointMismatch", "last checkpoint differs from the interceptor's"))
 
     # 5. Logging stopped: gap between heartbeats (or checkpoints) above tolerance.
     if heartbeat_tolerance is not None:

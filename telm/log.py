@@ -122,3 +122,15 @@ class Interceptor:
         self.last_cp_gseq = self.gseq
         self.pending = []
         return cp
+
+
+def trusted_head(interceptor: "Interceptor") -> dict:
+    """The latest signed checkpoint as the interceptor holds it: the verifier's trust anchor.
+
+    In a deployment it is fetched from the interceptor (or a witness it
+    publishes to), never from the store the agents can write.
+    """
+    cps = interceptor.store.checkpoints
+    if not cps:
+        return {"cp_seq": 0, "hash": interceptor.last_cp_hash}
+    return {"cp_seq": cps[-1]["cp_seq"], "hash": sha256(canonical(cps[-1]))}
